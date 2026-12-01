@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo do Alfabeto</title>
+<style>
+  :root{ --laranja:#FF6B00; --amarelo:#FFD93D; --verde:#2E9E5B; --creme:#FFF7E6; --rosa:#FF8FAB; }
+  *{box-sizing:border-box;font-family:Arial,sans-serif}
+  body{margin:0;background:var(--creme);padding:12px;color:#333}
+  header{text-align:center;padding:10px 0 4px}
+  header h1{margin:0;font-size:32px;color:var(--laranja)}
+  header p{margin:4px 0 14px;color:#888;font-size:14px}
+  .top{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;margin:0 auto}
+  @media(max-width:700px){ .top{grid-template-columns:1fr} header h1{font-size:26px} }
+  .box{background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  .box h3{margin:0 0 6px;text-align:center}
+  .sorteio{text-align:center}
+  .sorteio small{color:#888;font-weight:bold}
+  #letraAtual{font-size:110px;font-weight:900;color:var(--laranja);line-height:.9;margin:6px 0}
+  #nomeAtual{font-size:20px;font-weight:800;margin-bottom:12px}
+  button{border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;cursor:pointer;width:100%;margin-top:8px}
+  button:active{transform:scale(.97)}
+  .btn-sortear{background:var(--laranja);color:#fff;font-size:20px;padding:18px}
+  .btn-sec{background:#F1F1F1;color:#333}
+  .btn-gerar{background:var(--verde);color:#fff}
+  .btn-share{background:#25D366;color:#fff}
+  .btn-print{background:#FFE1C2;color:#7A3E00}
+  .btn-placar{background:#FFD93D;color:#333}
+  label{font-weight:800;font-size:14px;display:block;margin-top:12px;text-align:left}
+  input,select{width:100%;padding:13px;border-radius:12px;border:2px solid #EDEDED;font-size:16px;margin-top:6px;outline:none}
+  .toggle{display:flex;gap:8px;margin-top:6px}
+  .toggle button{flex:1}
+  .toggle .ativo{background:var(--laranja);color:#fff}
+  .toggle .inativo{background:#F1F1F1;color:#333}
+  #sorteadas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+  #sorteadas span{background:#FFE1C2;padding:7px 11px;border-radius:20px;font-weight:800}
+  /* PLACAR */
+  .placar-box{max-width:1000px;margin:14px auto 0;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 6px 18px rgba(0,0,0,.08);display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+  .placar-box h2{margin:0;font-size:20px}
+  #placar{display:flex;flex-wrap:wrap;gap:8px}
+  .ponto{background:var(--amarelo);padding:8px 14px;border-radius:20px;font-weight:800}
+  .ponto b{color:var(--laranja);font-size:18px}
+  .ponto.primeiro{background:var(--verde);color:#fff}
+  .ponto.primeiro b{color:#fff}
+  #cartelas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;max-width:1100px;margin:16px auto}
+  .cartela{background:#fff;border-radius:20px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.08);border-top:8px solid var(--amarelo)}
+  .cartela:nth-child(even){border-top-color:var(--rosa)}
+  .cartela input{font-weight:800;text-align:center;border-style:dashed}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .celula{border:2px solid #EEE;border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;user-select:none;background:#FFFBF0}
+  .celula b{font-size:30px;display:block;line-height:1}
+  .celula small{font-size:22px}
+  .celula.marcada{background:var(--amarelo);border-color:var(--laranja)}
+  .bingo{background:var(--verde)!important;color:#fff;border-color:var(--verde)!important}
+  .status{text-align:center;font-weight:800;color:var(--verde);min-height:22px}
+  .footer{text-align:center;color:#AAA;font-size:12px;padding:10px}
+  /* CONFETE */
+  .confete{position:fixed;top:-10px;font-size:28px;animation:cair 2.5s linear forwards;pointer-events:none;z-index:999}
+  @keyframes cair{ to{ transform:translateY(110vh) rotate(360deg); opacity:0 } }
+  @media print{ .top,.placar-box,.footer{display:none} body{background:#fff} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔤 BINGO DO ALFABETO</h1>
+  <p>Toque na letra para marcar • Complete uma linha ou a cartela toda</p>
+</header>
+
+<div class="top">
+  <div class="box sorteio">
+    <small>LETRA SORTEADA</small>
+    <div id="letraAtual">?</div>
+    <div id="nomeAtual">Aperte Sortear para começar</div>
+    <button class="btn-sortear" onclick="sortear()">🎲 SORTEAR LETRA</button>
+    <button class="btn-sec" onclick="falarNovamente()">🔊 REPETIR SOM</button>
+    <button class="btn-sec" onclick="reiniciar()">🔄 REINICIAR JOGO</button>
+    <div id="sorteadas"></div>
+  </div>
+  <div class="box">
+    <h3>⚙️ Nova Rodada</h3>
+    <label>Quantas cartelas?</label>
+    <select id="qtd"><option value="1">1 cartela</option><option value="2" selected>2 cartelas</option><option value="4">4 cartelas</option><option value="6">6 cartelas</option><option value="8">8 cartelas</option></select>
+    <label>Tipo de letra</label>
+    <div class="toggle"><button id="btnMai" class="ativo" onclick="setTipo('mai')">MAIÚSCULA</button><button id="btnMin" class="inativo" onclick="setTipo('min')">minúscula</button></div>
+    <button class="btn-gerar" onclick="gerarCartelas()">✨ GERAR CARTELAS</button>
+    <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR CARTELAS</button>
+    <button class="btn-share" onclick="compartilhar()">📤 COMPARTILHAR</button>
+  </div>
+</div>
+
+<div class="placar-box">
+  <h2>🏆 Placar</h2>
+  <div id="placar"></div>
+  <button class="btn-placar" style="width:auto;padding:10px 16px;margin:0" onclick="zerarPlacar()">🔄 Zerar Placar</button>
+</div>
+
+<div id="cartelas"></div>
+<p class="footer">Funciona no celular, tablet e PC • Sem internet depois de abrir</p>
+
+<script>
+const LETRAS = [
+  {l:'A', min:'a', f:'🍎', n:'A de Abacaxi'}, {l:'B', min:'b', f:'⚽', n:'B de Bola'},
+  {l:'C', min:'c', f:'🐱', n:'C de Casa'}, {l:'D', min:'d', f:'🦆', n:'D de Dado'},
+  {l:'E', min:'e', f:'🐘', n:'E de Elefante'}, {l:'F', min:'f', f:'🌸', n:'F de Flor'},
+  {l:'G', min:'g', f:'🐱', n:'G de Gato'}, {l:'H', min:'h', f:'🏠', n:'H de Hipopótamo'},
+  {l:'I', min:'i', f:'🍦', n:'I de Igreja'}, {l:'J', min:'j', f:'🧃', n:'J de Jacaré'},
+  {l:'L', min:'l', f:'🍋', n:'L de Limão'}, {l:'M', min:'m', f:'🍎', n:'M de Macaco'},
+  {l:'N', min:'n', f:'🐟', n:'N de Navio'}, {l:'O', min:'o', f:'👁️', n:'O de Ovo'},
+  {l:'P', min:'p', f:'🍐', n:'P de Pato'}, {l:'Q', min:'q', f:'🧀', n:'Q de Queijo'},
+  {l:'R', min:'r', f:'🐀', n:'R de Rato'}, {l:'S', min:'s', f:'🐍', n:'S de Sapo'},
+  {l:'T', min:'t', f:'🐢', n:'T de Tartaruga'}, {l:'U', min:'u', f:'🍇', n:'U de Uva'},
+  {l:'V', min:'v', f:'🐄', n:'V de Vaca'}, {l:'X', min:'x', f:'🎷', n:'X de Xícara'},
+  {l:'Z', min:'z', f:'🦓', n:'Z de Zebra'},
+];
+let sorteadas=[], atual=null, tipo='mai';
+let placar = JSON.parse(localStorage.getItem('placarBingo') || '{}');
+let jaGanhouNestaRodada = new Set();
+
+function setTipo(t){ tipo=t; document.getElementById('btnMai').className=t==='mai'?'ativo':'inativo'; document.getElementById('btnMin').className=t==='min'?'ativo':'inativo'; gerarCartelas(); }
+function mostrar(item){ return tipo==='mai'?item.l:item.min; }
+function falar(txt){ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); let u=new SpeechSynthesisUtterance(txt); u.lang='pt-BR'; u.rate=0.85; speechSynthesis.speak(u); }
+
+// APLAUSO - criado com som, sem precisar de arquivo
+function tocarAplauso(){
+  try{
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+    for(let i=0;i<18;i++){
+      setTimeout(()=>{
+        let bufferSize = ctx.sampleRate * 0.08;
+        let buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        let data = buffer.getChannelData(0);
+        for(let j=0;j<bufferSize;j++) data[j] = (Math.random()*2-1) * (1 - j/bufferSize);
+        let src = ctx.createBufferSource(); src.buffer=buffer;
+        let gain = ctx.createGain(); gain.gain.value=0.25;
+        src.connect(gain); gain.connect(ctx.destination); src.start();
+      }, i*110 + Math.random()*60);
+    }
+    // sininho de vitória
+    setTimeout(()=>{
+      [523,659,784,1046].forEach((f,idx)=>{
+        setTimeout(()=>{
+          let o=ctx.createOscillator(), g=ctx.createGain();
+          o.frequency.value=f; o.type='sine';
+          g.gain.setValueAtTime(0.2, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.6);
+          o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.6);
+        }, idx*150);
+      });
+    }, 300);
+  }catch(e){}
+}
+function soltarConfete(){
+  let emojis=['🎉','⭐','🎊','🍎','🌟','💛'];
+  for(let i=0;i<25;i++){
+    let s=document.createElement('div'); s.className='confete';
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+'vw'; s.style.animationDelay=(Math.random()*0.5)+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(), 3000);
+  }
+}
+function atualizarPlacar(){
+  let div=document.getElementById('placar');
+  let nomes=Object.keys(placar);
+  if(nomes.length===0){ div.innerHTML='<span style="color:#999">Nenhum vencedor ainda. Seja o primeiro!</span>'; return; }
+  let ordenado=nomes.sort((a,b)=>placar[b]-placar[a]);
+  div.innerHTML=ordenado.map((n,i)=>`<span class="ponto ${i===0?'primeiro':''}">${i===0?'👑 ':''}${n} - <b>${placar[n]} 🏆</b></span>`).join('');
+}
+function zerarPlacar(){ if(confirm('Zerar o placar?')){ placar={}; localStorage.removeItem('placarBingo'); atualizarPlacar(); } }
+function registrarVitoria(nome){
+  placar[nome]=(placar[nome]||0)+1;
+  localStorage.setItem('placarBingo', JSON.stringify(placar));
+  atualizarPlacar();
+}
+function sortear(){
+  let rest=LETRAS.filter(x=>!sorteadas.includes(x.l));
+  if(!rest.length){ alert('Acabaram as letras!'); return; }
+  atual=rest[Math.floor(Math.random()*rest.length)]; sorteadas.push(atual.l);
+  document.getElementById('letraAtual').textContent=mostrar(atual);
+  document.getElementById('nomeAtual').textContent=atual.n+' '+atual.f;
+  document.getElementById('sorteadas').innerHTML=sorteadas.map(l=>{let it=LETRAS.find(x=>x.l===l); return `<span>${mostrar(it)}</span>`}).join('');
+  falar('Letra '+atual.l+'. '+atual.n);
+}
+function falarNovamente(){ if(atual) falar('Letra '+atual.l+'. '+atual.n); }
+function reiniciar(){ sorteadas=[]; atual=null; jaGanhouNestaRodada.clear(); document.getElementById('letraAtual').textContent='?'; document.getElementById('nomeAtual').textContent='Aperte Sortear para começar'; document.getElementById('sorteadas').innerHTML=''; document.querySelectorAll('.celula').forEach(c=>c.classList.remove('marcada','bingo')); document.querySelectorAll('.status').forEach(s=>s.textContent=''); }
+function embaralhar(a){ return [...a].sort(()=>Math.random()-0.5); }
+function gerarCartelas(){
+  let qtd=parseInt(document.getElementById('qtd').value);
+  let cont=document.getElementById('cartelas'); cont.innerHTML=''; reiniciar();
+  for(let i=1;i<=qtd;i++){
+    let esc=embaralhar(LETRAS).slice(0,12);
+    let div=document.createElement('div'); div.className='cartela';
+    div.innerHTML=`<input placeholder="✏️ Digite o nome do aluno" value="Jogador ${i}" /><div class="grid"></div><p class="status"></p>`;
+    let grid=div.querySelector('.grid');
+    esc.forEach(item=>{
+      let c=document.createElement('div'); c.className='celula';
+      c.innerHTML=`<b>${mostrar(item)}</b><small>${item.f}</small>`;
+      c.onclick=()=>{ if(!sorteadas.includes(item.l)){ alert('Essa letra ainda não foi sorteada!'); return; } c.classList.toggle('marcada'); checar(div); };
+      grid.appendChild(c);
+    });
+    cont.appendChild(div);
+  }
+}
+function checar(cartela){
+  let cells=[...cartela.querySelectorAll('.celula')];
+  let status=cartela.querySelector('.status');
+  let nome=(cartela.querySelector('input').value||'Jogador').trim();
+  for(let r=0;r<3;r++){ let linha=cells.slice(r*4,r*4+4); if(linha.every(c=>c.classList.contains('marcada'))){ linha.forEach(c=>c.classList.add('bingo')); status.textContent=`🎉 BINGO DE LINHA - ${nome}!`; if(!jaGanhouNestaRodada.has(nome)){ jaGanhouNestaRodada.add(nome); registrarVitoria(nome); } tocarAplauso(); soltarConfete(); falar(`Bingo! Parabéns ${nome}!`); return; } }
+  if(cells.filter(c=>c.classList.contains('marcada')).length===12){ status.textContent=`🏆 BINGO! CARTELA CHEIA - ${nome}!`; if(!jaGanhouNestaRodada.has(nome)){ jaGanhouNestaRodada.add(nome); registrarVitoria(nome); } tocarAplauso(); soltarConfete(); falar(`Bingo! Cartela cheia! Parabéns ${nome}!`); } else status.textContent='';
+}
+async function compartilhar(){
+  let texto='Jogue Bingo do Alfabeto comigo! 🔤 Abra o arquivo bingo.html que eu te mandei e vamos jogar!';
+  if(navigator.share){ try{ await navigator.share({title:'Bingo do Alfabeto', text:texto, url:location.href}); }catch(e){} }
+  else if(navigator.clipboard){ await navigator.clipboard.writeText(texto+' '+location.href); alert('Link copiado! Cola no WhatsApp.'); }
+  else prompt('Copie o link:', location.href);
+}
+atualizarPlacar();
+gerarCartelas();
+</script>
+</body>
+</html>
